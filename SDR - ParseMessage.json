@@ -1,0 +1,494 @@
+{
+  "name": "SDR - ParseMessage",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "```\nRecebe a mensagem e se for áudio, faz a transcrição, se for imagem, explica a imagem: transforma ambos em content",
+        "height": 768,
+        "width": 1952,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        80,
+        256
+      ],
+      "typeVersion": 1,
+      "id": "b3a00cee-a5c7-4dfd-941f-bc371e1d33a6",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "payload",
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        592,
+        544
+      ],
+      "id": "fa876e3f-ed2c-4236-ad9e-56671601eef5",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.payload.messageType }}",
+                    "rightValue": "={{ 'conversation' || 'extendedTextMessage'}}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "02e763a2-2a38-4774-af7d-06c71974f2a7"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "conversation"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "23e6497a-3945-4c0c-b9d4-e0c31cda1a27",
+                    "leftValue": "={{ $json.payload.messageType }}",
+                    "rightValue": "={{ 'audioMessage' }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "audio"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "6a4b5b4d-9a79-47c4-99f4-77df2579c1d1",
+                    "leftValue": "={{ $json.payload.messageType }}",
+                    "rightValue": "={{ 'imageMessage' }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "image"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        784,
+        528
+      ],
+      "id": "74ec1c17-c425-4061-9935-ec459ae6b4e4",
+      "name": "MessageType"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6cfb86e0-4117-40ce-9743-b0462b96adf0",
+              "name": "content",
+              "value": "={{ $json.payload.conversation }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1072,
+        352
+      ],
+      "id": "21e6021f-2c35-4f8a-95f7-3b1b7dad91cb",
+      "name": "MessageConversation"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://{{ $('When Executed by Another Workflow').item.json.payload.evolution.serverUrl }}/chat/getBase64FromMediaMessage/{{ $('When Executed by Another Workflow').item.json.payload.evolution.instance }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('When Executed by Another Workflow').item.json.payload.evolution.apikey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"message\": {\n    \"key\": {\n      \"id\": \"{{ $('When Executed by Another Workflow').item.json.payload.messageId }}\"\n    }\n}\n} ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1072,
+        544
+      ],
+      "id": "50c8ef70-8d66-4769-a6bd-9ded5355172b",
+      "name": "GetAudioBase64"
+    },
+    {
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "base64",
+        "options": {
+          "fileName": "audio.ogg",
+          "mimeType": "audio/ogg"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1296,
+        544
+      ],
+      "id": "b30eac69-2a45-40e8-8563-d3bc2de69b0a",
+      "name": "ConvertBase64ToFile"
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "inputType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        1504,
+        544
+      ],
+      "id": "4ad64687-2f22-4b46-8eea-bb2bb3dac2ed",
+      "name": "Transcribe a recording1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "yMkiseNuXE8kuNrG",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "53398169-b370-4e1d-9ab1-bf59cdfd9f7e",
+              "name": "content",
+              "value": "={{ $json.content.parts[0].text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1792,
+        544
+      ],
+      "id": "f34f6a22-6bdf-4ed0-899b-ae0e3e34960e",
+      "name": "AudioToContent"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://{{ $('When Executed by Another Workflow').item.json.payload.evolution.serverUrl }}/chat/getBase64FromMediaMessage/{{ $('When Executed by Another Workflow').item.json.payload.evolution.instance }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('When Executed by Another Workflow').item.json.payload.evolution.apikey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"message\": {\n    \"key\": {\n      \"id\": \"{{ $('When Executed by Another Workflow').item.json.payload.messageId }}\"\n    }\n}\n} ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1072,
+        720
+      ],
+      "id": "b343de9d-0ed7-48bd-847d-79250881de01",
+      "name": "GetImageBase64"
+    },
+    {
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "base64",
+        "options": {
+          "fileName": "image.jpeg",
+          "mimeType": "image/jpeg"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1296,
+        720
+      ],
+      "id": "97e71c58-f7ef-48e9-994c-cbb041277c0a",
+      "name": "ConvertBase64ToFile1"
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "inputType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        1504,
+        720
+      ],
+      "id": "4990fada-5595-489c-8a4b-9ec7f2239062",
+      "name": "Analyze an image",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "yMkiseNuXE8kuNrG",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "53398169-b370-4e1d-9ab1-bf59cdfd9f7e",
+              "name": "content",
+              "value": "={{ $json.content.parts[0].text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1792,
+        720
+      ],
+      "id": "40a6cefc-5632-46e4-9450-48e320a3d8ed",
+      "name": "ImageToContent"
+    }
+  ],
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "payload": {
+            "messageType": "imageMessage",
+            "messageId": "3EB0942C15589D3D7B3F89",
+            "evolution": {
+              "apikey": "7026B6213795-4C90-BFA4-E39E1D50977C",
+              "serverUrl": "evolution.viktor1v9.com.br",
+              "instance": "victoreis-wa"
+            }
+          }
+        }
+      }
+    ],
+    "GetAudioBase64": [
+      {
+        "json": {
+          "mediaType": "audioMessage",
+          "fileName": "3EB04B2A8A6DFC73849EAA.oga",
+          "size": {
+            "fileLength": "4077"
+          },
+          "mimetype": "audio/ogg; codecs=opus",
+          "base64": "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",
+          "buffer": null
+        }
+      }
+    ]
+  },
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "MessageType",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MessageType": {
+      "main": [
+        [
+          {
+            "node": "MessageConversation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "GetAudioBase64",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "GetImageBase64",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GetAudioBase64": {
+      "main": [
+        [
+          {
+            "node": "ConvertBase64ToFile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ConvertBase64ToFile": {
+      "main": [
+        [
+          {
+            "node": "Transcribe a recording1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe a recording1": {
+      "main": [
+        [
+          {
+            "node": "AudioToContent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GetImageBase64": {
+      "main": [
+        [
+          {
+            "node": "ConvertBase64ToFile1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ConvertBase64ToFile1": {
+      "main": [
+        [
+          {
+            "node": "Analyze an image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze an image": {
+      "main": [
+        [
+          {
+            "node": "ImageToContent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "20d93f14-0e02-4569-8daf-c7004d2ee79f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "378768aed958387f156fc764e75baf6c0cf94fa5cdf3636e95a1c3024234f813"
+  },
+  "id": "YtVv3pgpcFrYum0i",
+  "tags": []
+}

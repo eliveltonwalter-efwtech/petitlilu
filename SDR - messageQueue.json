@@ -1,0 +1,498 @@
+{
+  "name": "SDR - messageQueue",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "payload",
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        32,
+        352
+      ],
+      "id": "1fe937d1-52f8-46ec-8693-af2caddd666e",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "content": "```\nBuffer de mensagens, agrupando mensagens, aguardando X segundos antes de seguir o fluxo\n ",
+        "height": 656,
+        "width": 1776,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -16,
+        160
+      ],
+      "typeVersion": 1,
+      "id": "73b7afa3-2c0d-4192-9abc-f2c296460753",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "propertyName": "messages",
+        "key": "={{ $node['When Executed by Another Workflow'].json.payload.from }}_messages",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        880,
+        352
+      ],
+      "id": "b4eec16c-78b2-49f4-abcf-8930be23734b",
+      "name": "Redis1",
+      "credentials": {
+        "redis": {
+          "id": "q4DQQBs5dFXlFVuT",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ JSON.parse($json.messages.first()).id }}",
+                    "rightValue": "={{ $node['When Executed by Another Workflow'].json.payload.msg.id }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEquals"
+                    },
+                    "id": "79e891f2-adc6-43d4-8588-9cc46a5d84c2"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Do nothing"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "7caa8c2d-e365-4e42-a90d-16138875c31b",
+                    "leftValue": "={{ JSON.parse($json.messages.last()).date }}",
+                    "rightValue": "={{ $now.minus(15, 'seconds') }}",
+                    "operator": {
+                      "type": "dateTime",
+                      "operation": "before"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Continue"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Wait"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1088,
+        336
+      ],
+      "id": "38e55ec0-197b-4a00-becd-11a5e645dd3f",
+      "name": "Switch"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1248,
+        528
+      ],
+      "id": "558adfc7-42d7-494a-a1fa-6243befb3b9b",
+      "name": "Wait",
+      "webhookId": "8e36f0c5-5b18-45bd-8913-238c220860ea"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b8dd04c5-0317-4a94-a779-f611477f8947",
+              "leftValue": "={{ $json.messages }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "237e29b6-f52b-4047-8d75-9da239b978b3",
+              "leftValue": "={{ $json.messages }}",
+              "rightValue": 1,
+              "operator": {
+                "type": "array",
+                "operation": "lengthLte",
+                "rightType": "number"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        1296,
+        240
+      ],
+      "id": "087c5c11-8d3b-40e6-aa2f-7bee44ff45dc",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "operation": "push",
+        "list": "={{ $('When Executed by Another Workflow').item.json.payload.from }}_messages",
+        "messageData": "={{ JSON.stringify($('When Executed by Another Workflow').item.json.payload.msg) }}",
+        "tail": true
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        672,
+        352
+      ],
+      "id": "45260e50-97e0-45bf-8dc5-423039484054",
+      "name": "AddToQueue",
+      "credentials": {
+        "redis": {
+          "id": "q4DQQBs5dFXlFVuT",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "key": "={{ $node['When Executed by Another Workflow'].json.payload.from }}_messages"
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        1296,
+        368
+      ],
+      "id": "41167f5a-4be1-4709-bb04-5f22f9985383",
+      "name": "CleanUp",
+      "credentials": {
+        "redis": {
+          "id": "q4DQQBs5dFXlFVuT",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a96324fa-a129-4203-81d4-d368c9463cf3",
+              "name": "message",
+              "value": "={{ $json.messages.map(item => JSON.parse(item).content).join(' ') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1504,
+        368
+      ],
+      "id": "01598258-21b6-4de8-9620-e90434427ff8",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "key": "status_bot_554896971711@s.whatsapp.net"
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        48,
+        640
+      ],
+      "id": "51d968ef-64d4-4cf7-8963-17cd0328398f",
+      "name": "CleanUp1",
+      "credentials": {
+        "redis": {
+          "id": "q4DQQBs5dFXlFVuT",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "propertyName": "messages",
+        "key": "=554896971711@s.whatsapp.net_messages",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        288,
+        624
+      ],
+      "id": "b04d4d29-8478-4726-b643-3a13a11c39c4",
+      "name": "Redis",
+      "credentials": {
+        "redis": {
+          "id": "q4DQQBs5dFXlFVuT",
+          "name": "Redis account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "propertyName": "statusBot",
+        "key": "=status_bot_{{ $json.payload.from }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        240,
+        352
+      ],
+      "id": "70ac05f4-223d-4742-b659-7d7329a5adfd",
+      "name": "QueryStatusAgent",
+      "credentials": {
+        "redis": {
+          "id": "q4DQQBs5dFXlFVuT",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "cbb7a73a-1be3-4808-80ae-14c1f7ce9126",
+              "leftValue": "={{ $json.statusBot }}",
+              "rightValue": "off",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        352
+      ],
+      "id": "ece677b3-62aa-4eb7-87d9-ecf739a5f3e9",
+      "name": "Filter1"
+    }
+  ],
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "payload": {
+            "fromMe": false,
+            "from": "554896971711@s.whatsapp.net",
+            "msg": {
+              "id": "3EB0942C15589D3D7B3F89",
+              "date": "2026-04-18T16:43:13.000-03:00",
+              "content": "This image contains two pink hairnets or mesh covers."
+            },
+            "evolution": {
+              "apiKey": "7026B6213795-4C90-BFA4-E39E1D50977C",
+              "serverUrl": "evolution.viktor1v9.com.br",
+              "instance": "victoreis-wa"
+            },
+            "userInfo": {
+              "id": 1,
+              "whatsapp": "554896971711@s.whatsapp.net",
+              "name": null,
+              "email": null,
+              "notes": null,
+              "qualify": null,
+              "created_at": "2026-04-18T04:13:31.302686+00:00"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "QueryStatusAgent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis1": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "CleanUp",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Redis1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AddToQueue": {
+      "main": [
+        [
+          {
+            "node": "Redis1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CleanUp": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "QueryStatusAgent": {
+      "main": [
+        [
+          {
+            "node": "Filter1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter1": {
+      "main": [
+        [
+          {
+            "node": "AddToQueue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "3924ab78-ee7f-4d43-b2a6-7471b1911645",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "378768aed958387f156fc764e75baf6c0cf94fa5cdf3636e95a1c3024234f813"
+  },
+  "id": "nR8VEYsAjHqSAiUr",
+  "tags": []
+}

@@ -1,0 +1,285 @@
+{
+  "name": "SDR - HIL",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "payload",
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -112,
+        80
+      ],
+      "id": "ef5054f6-08e3-460d-9800-61051d25870a",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "content": "```\nHuman In Loop: alguém está atendendo? Então, para o fluxo por X tempo, se não continua o fluxo",
+        "height": 640,
+        "width": 1248,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -160,
+        -160
+      ],
+      "typeVersion": 1,
+      "id": "0537a7ac-c291-47c3-9a80-982be3b077b2",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "1f040949-a790-4d9c-b286-307830db787d",
+              "leftValue": "={{ $json.payload.fromMe }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        96,
+        80
+      ],
+      "id": "4533e7dc-0c1f-4ce4-b5b7-6ed1d776d257",
+      "name": "ItsMe?"
+    },
+    {
+      "parameters": {
+        "operation": "set",
+        "key": "={{ $json.payload.whatsapp }}_block",
+        "value": "true",
+        "expire": true,
+        "ttl": 300
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        320,
+        -32
+      ],
+      "id": "b5979c87-81f5-46cc-902b-941312046393",
+      "name": "BlockBot",
+      "credentials": {
+        "redis": {
+          "id": "q4DQQBs5dFXlFVuT",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "propertyName": "IsBlocked",
+        "key": "={{ $json.payload.whatsapp }}_block",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        320,
+        176
+      ],
+      "id": "8aafd5cd-9236-48f6-af8f-5a222f251f74",
+      "name": "IsBlocked?",
+      "credentials": {
+        "redis": {
+          "id": "q4DQQBs5dFXlFVuT",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a0561263-088e-437c-99f1-f99606b0f651",
+              "name": "IsBlocked",
+              "value": "={{ \n!!$json.payload ? true : $json.IsBlocked \n}}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        624,
+        112
+      ],
+      "id": "f8932290-daeb-4b5e-b8d8-0d57da6507bf",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "key": "=554999994347@s.whatsapp.net_block"
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        -144,
+        480
+      ],
+      "id": "41ce4608-b36d-4cc6-9347-c39f8aa1a2d6",
+      "name": "Redis",
+      "credentials": {
+        "redis": {
+          "id": "q4DQQBs5dFXlFVuT",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a6214fef-665c-4eac-ab5e-5e304895d8bb",
+              "leftValue": "={{ $json.IsBlocked }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        832,
+        112
+      ],
+      "id": "6ac52a0c-06a3-4479-97c3-da835621823f",
+      "name": "ShouldContinue?"
+    }
+  ],
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "payload": {
+            "whatsapp": "554896971711@s.whatsapp.net",
+            "fromMe": true
+          }
+        }
+      }
+    ]
+  },
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "ItsMe?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ItsMe?": {
+      "main": [
+        [
+          {
+            "node": "BlockBot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "IsBlocked?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "BlockBot": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IsBlocked?": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "ShouldContinue?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "a373122a-72b9-4f1e-a296-2a79f4639625",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "378768aed958387f156fc764e75baf6c0cf94fa5cdf3636e95a1c3024234f813"
+  },
+  "id": "kY6BXZdQV6llttRN",
+  "tags": []
+}

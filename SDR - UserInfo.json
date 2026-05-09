@@ -1,0 +1,220 @@
+{
+  "name": "SDR - UserInfo",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "```\nUserInfo: Cadastra ou pega informações de usuários do supabase",
+        "height": 432,
+        "width": 912,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        192,
+        -48
+      ],
+      "typeVersion": 1,
+      "id": "791aec36-0551-47b7-b7ef-5a8c44654e3f",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "clients_petit",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "whatsapp",
+              "condition": "eq",
+              "keyValue": "={{ $json.payload.whatsapp }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        224,
+        160
+      ],
+      "id": "7956b194-e5a6-4324-859e-92e8b6b63962",
+      "name": "Get many rows",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "WTuqQJJGa2a48EqW",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "clients_petit",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "whatsapp",
+              "fieldValue": "={{ $('When Executed by Another Workflow').item.json.payload.whatsapp }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        656,
+        64
+      ],
+      "id": "c23e6243-c2fb-450f-ba7d-cd06ac3ac344",
+      "name": "Create a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "WTuqQJJGa2a48EqW",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        896,
+        160
+      ],
+      "id": "28d2bbaa-b363-49b5-ad59-ea0466722736",
+      "name": "UserInfo"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "8c733460-ef14-4cac-9564-1a612bac3904",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "notExists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        432,
+        160
+      ],
+      "id": "3836e524-e96e-4698-a1f5-c266bdfc0614",
+      "name": "UserNotFound?"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "payload",
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        48,
+        160
+      ],
+      "id": "3c99195d-5c88-46f4-b69b-0495ad1d6794",
+      "name": "When Executed by Another Workflow"
+    }
+  ],
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "payload": {
+            "whatsapp": "28024728760505@lid"
+          }
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Get many rows": {
+      "main": [
+        [
+          {
+            "node": "UserNotFound?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row": {
+      "main": [
+        [
+          {
+            "node": "UserInfo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "UserNotFound?": {
+      "main": [
+        [
+          {
+            "node": "Create a row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "UserInfo",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Get many rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "90a631cb-8611-4bea-9ccf-4cd42ee0241d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "378768aed958387f156fc764e75baf6c0cf94fa5cdf3636e95a1c3024234f813"
+  },
+  "id": "t6GcVqS5ZMccvdSL",
+  "tags": []
+}

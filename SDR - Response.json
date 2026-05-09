@@ -1,0 +1,319 @@
+{
+  "name": "SDR - Response",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "payload",
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -912,
+        144
+      ],
+      "id": "172ed546-38d7-4fd0-8f75-23b6cf23c7e2",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "dataToSave": {
+          "values": [
+            {
+              "key": "message",
+              "value": "={{ $json.payload.ia }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executionData",
+      "typeVersion": 1.1,
+      "position": [
+        -672,
+        -336
+      ],
+      "id": "66b7d383-3236-4ed6-a235-56349a07ef10",
+      "name": "Execution Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "const callback = $input.first().json.payload.ia;\nfunction splitResponse(text) {\n  const delimiters = /(?<=\\\\.\\\\s)|(?<=!\\\\s)|(?<=\\\\?\\\\s)/;\n  return text\n    .split(delimiters)\n    .map((item) => item.trim())\n    .filter((item) => item.length > 0);\n}\n\nconst messages = splitResponse(callback);\n\nreturn {\n  json: {\n    messages,\n  },\n};\n\n/*(const callback = $input.first().json.payload.ia\nfunction splitResponse(text) {\n  const delimiters = /(?<=\\.\\s)|(?<=!\\s)|(?<=\\?\\s)/;\n  return text.split(delimiters).map(item => item.trim()).filter(item => item.lenght > 0)\n}\n\nconst messages = splitResponse(callback)\n\nreturn {\n  json: {\n    messages\n  }\n}*/"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -576,
+        144
+      ],
+      "id": "ae7de050-3f15-4611-8452-8bd595046ca0",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "messages",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        144
+      ],
+      "id": "419dd229-289f-459c-8bce-9944480ff7f3",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -80,
+        144
+      ],
+      "id": "e803b10b-2f99-4444-92af-fa5a8ded7864",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "content": "```\nResponde mensagens muito grandes de forma picotada",
+        "height": 448,
+        "width": 1392,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -976,
+        -48
+      ],
+      "typeVersion": 1,
+      "id": "0b42fbf7-da29-455f-b316-2f399addefdc",
+      "name": "Sticky"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://{{ $node['When Executed by Another Workflow'].json.payload.evolution.serverUrl }}/message/sendText/{{ $node['When Executed by Another Workflow'].json.payload.evolution.instance }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $node['When Executed by Another Workflow'].json.payload.evolution.apiKey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"number\": \"{{ $node['When Executed by Another Workflow'].json.payload.from}}\",\n  \"text\": {{ $node['Split Out'].json.messages.toJsonString() }},\n  \"delay\": 5000\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        272,
+        256
+      ],
+      "id": "be765326-8cc7-44ff-b453-ac5d763231ea",
+      "name": "SendMsg"
+    },
+    {
+      "parameters": {
+        "amount": 3
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        464,
+        256
+      ],
+      "id": "c99d3e0d-1411-44cf-a215-9ee70b7b6ced",
+      "name": "Wait",
+      "webhookId": "b49f94ab-ff14-433b-b45c-b921598abf7d"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        176,
+        32
+      ],
+      "id": "05a7075d-3fe2-4b22-a935-e4d73a1683ed",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://{{ $node['When Executed by Another Workflow'].json.payload.evolution.serverUrl }}/chat/sendPresence/{{ $('When Executed by Another Workflow').item.json.payload.evolution.instance }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $node['When Executed by Another Workflow'].json.payload.evolution.apiKey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"number\": \"{{ $('When Executed by Another Workflow').item.json.payload.from }}\",\n  \"options\": {\n    \"delay\": 4000,\n    \"presence\": \"composing\",\n    \"number\": \"15551381819@s.whatsapp.net\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        96,
+        256
+      ],
+      "id": "1c74902f-168d-4d7f-8f69-c2711cc07c2e",
+      "name": "typing",
+      "disabled": true
+    }
+  ],
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "payload": {
+            "fromMe": false,
+            "from": "554896971711@s.whatsapp.net",
+            "msg": {
+              "id": "wamid.HBgMNTU0ODk2OTcxNzExFQIAEhggQUMyRjAyNzcwMEUxNjFDOEZFRjBEQjEzM0YxMDIyREIA",
+              "date": "2026-04-29T02:11:38.000-03:00",
+              "content": "não vou querer nada por enquanto, obrigado"
+            },
+            "evolution": {
+              "apiKey": "EAGI58kLkLmsBRemFezlURIiG5p6tr5JtGoOi9Hy3wMYVETmJLOQAsT1HhlYMYwnaaOXqSJOpcvKIhZCLvZBwZBf3J4ySrRvloeBhNjv7UDAZCRZCYQ38SJDltejmHCIUYWWldE2t2CV7fsdz1RXa8cCOgWZBGuMPVeuuLZCRenHOZB46tSawtPuKIMdKwjXdLCorYwZDZD",
+              "serverUrl": "evolution.viktor1v9.com.br",
+              "instance": "minha-instancia"
+            },
+            "userInfo": {
+              "id": 1,
+              "whatsapp": "554896971711@s.whatsapp.net",
+              "name": null,
+              "email": null,
+              "notes": null,
+              "qualify": null,
+              "created_at": "2026-04-18T04:13:31.302686+00:00"
+            },
+            "ia": "Tudo bem! Se precisar de algo mais tarde, é só chamar. Tenha um ótimo dia!"
+          }
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Execution Data",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "typing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SendMsg": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "typing": {
+      "main": [
+        [
+          {
+            "node": "SendMsg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "08cce8eb-126a-46d5-89a2-6b8a0f41111a",
+  "meta": {
+    "instanceId": "378768aed958387f156fc764e75baf6c0cf94fa5cdf3636e95a1c3024234f813"
+  },
+  "id": "oAdpdkXVXVS0L2Ni",
+  "tags": []
+}
